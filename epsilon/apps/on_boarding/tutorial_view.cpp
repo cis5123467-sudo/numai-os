@@ -47,6 +47,13 @@ struct Page {
 };
 
 constexpr Page k_pages[TutorialView::k_numberOfPages] = {
+    {I18n::Message::OnBoardingNumaiTitle,
+     3,
+     {I18n::Message::OnBoardingNumaiTile,
+      I18n::Message::OnBoardingNumaiInstall,
+      I18n::Message::OnBoardingNumaiKeys},
+     0,
+     {}},
     {I18n::Message::OnBoardingWelcomeTitle,
      3,
      {I18n::Message::OnBoardingWelcomeText1,

@@ -6,7 +6,7 @@
 
 namespace OnBoarding {
 
-/* Shows the Salty-OS logo, then (see showTutorial()) the tutorial. */
+/* Shows the NumAI OS title, then (see showTutorial()) the tutorial. */
 class SplashController : public Escher::ViewController {
  public:
   SplashController(Escher::Responder* parentResponder);

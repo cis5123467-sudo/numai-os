@@ -1,0 +1,336 @@
+diff --git a/Makefile b/Makefile
+index 2eab659..429c361 100644
+--- a/Makefile
++++ b/Makefile
+@@ -39,7 +39,7 @@ DFU_CAPACITY ?= 0x190000
+ CFLAGS_DEVICE = -std=c99
+ CFLAGS_DEVICE += -DDFU_CAPACITY=$(DFU_CAPACITY)
+ CFLAGS_DEVICE += $(shell $(NWLINK) eadk-cflags-device)
+-CFLAGS_DEVICE += -Os -Wall
++CFLAGS_DEVICE += -Os -Wall $(NUMAI_LAUNCHER_FLAGS)
+ CFLAGS_DEVICE += -ggdb
+ LDFLAGS = -Wl,--relocatable
+ LDFLAGS += -nostartfiles
+diff --git a/scripts/patch_dfu.py b/scripts/patch_dfu.py
+index 42864a6..501c50d 100644
+--- a/scripts/patch_dfu.py
++++ b/scripts/patch_dfu.py
+@@ -59,8 +59,12 @@ def dfuse_elements(path):
+ 
+ 
+ def records(path):
++    elements = [(address, data) for address, data in dfuse_elements(path)
++                if address == 0x90420000]
++    if len(elements) != 1:
++        fail(f"{path}: expected exactly one N0120 Slot B userland")
+     out = b""
+-    for address, data in dfuse_elements(path):
++    for address, data in elements:
+         data += b"\xff" * (-len(data) % 4)  # 0xFF changes nothing in erased flash
+         if address % 4 or address < SLOT_B[0] or address + len(data) > SLOT_B[1]:
+             fail(f"{path}: element {address:#x}+{len(data):#x} is outside slot B")
+diff --git a/src/dfu/dfu_slot.c b/src/dfu/dfu_slot.c
+index 876962d..b3ecd3b 100644
+--- a/src/dfu/dfu_slot.c
++++ b/src/dfu/dfu_slot.c
+@@ -44,57 +44,11 @@ bool dfu_next(uint32_t *offset, dfu_record_t *record) {
+     return true;
+ }
+ 
+-// Check this before writing anything: every record must land inside slot B.
+-// (The data comes from a release asset: never trust where it says to write.)
+-bool dfu_valid(void) {
+-    uint32_t offset = 0;
+-    dfu_record_t r;
+-    bool any = false;
+-    while (dfu_next(&offset, &r)) {
+-        if (r.address < SLOT_B_START || r.address % 4) return false;
+-        uint32_t inside = r.address - SLOT_B_START;
+-        if (inside > SLOT_SIZE || r.length > SLOT_SIZE - inside) return false;
+-        any = true;
+-    }
+-    return any && offset == dfu_slot.size;
+-}
+-
+-static bool is_erased(uint32_t a, uint32_t b) {
+-    for (const volatile uint32_t *p = (const volatile uint32_t *)(uintptr_t)a; (uint32_t)(uintptr_t)p < b; p++)
+-        if (*p != 0xFFFFFFFFu) return false;
+-    return true;
++bool dfu_record_end(uint32_t offset) {
++    return offset == dfu_slot.size;
+ }
+ 
+-// Program zeros over [a, b): allowed on any content (bits only go 1 -> 0).
+-static flash_status_t zero_range(uint32_t a, uint32_t b) {
+-    static const uint8_t zeros[PAGE_SIZE];
+-    while (a < b) {
+-        uint32_t n = PAGE_SIZE - (a % PAGE_SIZE);
+-        if (n > b - a) n = b - a;
+-        if (flash_write(a, zeros, n) != FLASH_OK) return FLASH_FAILED;
+-        a += n;
+-    }
+-    return FLASH_OK;
+-}
+-
+-// Empty the slot. Erasing works on whole 64 KiB sectors, and the slot shares its
+-// first and last sector with app code (or the next app). So: erase the sectors
+-// entirely inside the slot, and only zero the partial ends; the app is untouched.
+-// Sets `size` to 0 first (programming zeros is always allowed), so dfu_model() is 0 afterwards.
+-// Call it only after the userland has been written.
+-flash_status_t dfu_wipe(void) {
++flash_status_t dfu_mark_installed(void) {
+     static const uint32_t zero;
+-    if (flash_write((uint32_t)(uintptr_t)&dfu_slot.size, &zero, 4) != FLASH_OK) return FLASH_FAILED;
+-
+-    uint32_t a = (uint32_t)(uintptr_t)dfu_slot.data;
+-    uint32_t b = a + dfu_slot.capacity;
+-    uint32_t s0 = (a + SECTOR_SIZE - 1) & ~(SECTOR_SIZE - 1);  // first boundary >= a
+-    uint32_t s1 = b & ~(SECTOR_SIZE - 1);                      // last boundary <= b
+-
+-    if (s0 >= s1) return zero_range(a, b);  // no whole sector inside
+-
+-    if (zero_range(a, s0) != FLASH_OK) return FLASH_FAILED;
+-    for (uint32_t s = s0; s < s1; s += SECTOR_SIZE)
+-        if (!is_erased(s, s + SECTOR_SIZE) && flash_erase_sector(s) != FLASH_OK) return FLASH_FAILED;
+-    return zero_range(s1, b);
+-}
+\ No newline at end of file
++    return flash_write((uint32_t)(uintptr_t)&dfu_slot.size, &zero, sizeof(zero));
++}
+diff --git a/src/dfu/dfu_slot.h b/src/dfu/dfu_slot.h
+index 54d802a..86bc273 100644
+--- a/src/dfu/dfu_slot.h
++++ b/src/dfu/dfu_slot.h
+@@ -21,7 +21,10 @@ void dfu_keep(void);
+ // Next record of the userland. Start with *offset = 0. False at the end.
+ bool dfu_next(uint32_t *offset, dfu_record_t *record);
+ 
+-// Empty the slot and mark it as having no userland.
+-flash_status_t dfu_wipe(void);
++// Ensures no additional image data follows the verified record.
++bool dfu_record_end(uint32_t offset);
++
++// Switch to launch-only mode after a verified install.
++flash_status_t dfu_mark_installed(void);
+ 
+ #endif
+\ No newline at end of file
+diff --git a/src/main.c b/src/main.c
+index a147435..b6420f5 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -1,137 +1,93 @@
+-#include "libs/eadk.h"
++#include <string.h>
+ 
++#include "libs/eadk.h"
+ #include "dfu/dfu_slot.h"
+-#include "system/flash.h"
+-#include "system/slots.h"
+-#include "themes/themes_data.h"
+ #include "system/info.h"
+-#include "app/timing.h"
++#include "system/slots.h"
+ #include "app/display.h"
+ 
+-const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "Salty OS";
++const char eadk_app_name[] __attribute__((section(".rodata.eadk_app_name"))) = "NumAI OS";
+ const uint32_t eadk_api_level __attribute__((section(".rodata.eadk_api_level"))) = 0;
+ 
+-int main(void){
+-    dfu_keep(); // Remove optimization from compiler
+-
+-    char version[9];
+-    slot_t slot;
+-    info_model_t calculator_model;
+-    info_model_t firmware_model;
+-
+-    
+-    info_software_version(version);
+-    slot = slot_current();
+-    calculator_model = info_model();
+-    if (calculator_model == INFO_MODEL_UNKNOWN) calculator_model = INFO_MODEL_N0115; // No fcc id for n0115, so it returns unknown
+-    firmware_model = dfu_model();
+-
+-    bool quit = false;
+-
+-    /*--------------------------------------------*/
+-
+-    if (dfu_model() == 0){ // If the userland is already installed
+-        display_clear_screen();
+-        display_draw_status_bar("Salty OS Launcher");
+-        display_message(MSG_WELCOME_LAUNCHER);
+-
+-        display_message(MSG_ASK_JUMP);
+-        sleep(800, &quit, eadk_key_back);
+-        display_message(MSG_CONFIRM_JUMP);
+-
+-        while (!quit){
+-            eadk_keyboard_state_t state = eadk_keyboard_scan();
+-            if (eadk_keyboard_key_down(state, eadk_key_ok)) break;
+-            if (eadk_keyboard_key_down(state, eadk_key_back)) return 2;
+-            eadk_timing_msleep(10);
+-        }
+-
+-        jump(SLOT_B_TARGET);
+-    }
+-
+-    // Display
+-    display_clear_screen();
+-    display_draw_status_bar("Salty OS Installer");
+-    display_message(MSG_WELCOME_INSTALLER);
+-
+-    sleep(1000, &quit, eadk_key_back);
+-
+-    // Slot B or Unknown detected
+-    if (slot != SLOT_A){
+-        display_message(MSG_ERR_SLOT);
+-        sleep(800, &quit, eadk_key_back);
+-        display_message(MSG_FIX_SLOT);
+-        sleep(20000, &quit, eadk_key_back);
+-        return 1;
+-    }
+-
+-    // Model mismatch detected
+-    if (calculator_model != firmware_model){
+-        display_message(MSG_ERR_MODEL);
+-        sleep(800, &quit, eadk_key_back);
+-        display_message(MSG_FIX_MODEL);
+-        sleep(20000, &quit, eadk_key_back);
+-        return 1;
+-    }
+-
+-    display_message(MSG_READY);
+-
+-    sleep(800, &quit, eadk_key_back);
+-    display_message(MSG_DATA_LOST);
+-
+-    sleep(800, &quit, eadk_key_back);
+-    display_message(MSG_CONFIRM);
+-
+-    while (!quit){
+-        eadk_keyboard_state_t state = eadk_keyboard_scan();
+-        if (eadk_keyboard_key_down(state, eadk_key_ok)) break;
+-        if (eadk_keyboard_key_down(state, eadk_key_back)) return 1;
++#define USERLAND_START (SLOT_B_START + SLOT_B_HEADER_SIZE)
++#ifndef USERLAND_LIMIT
++#define USERLAND_LIMIT 0x90590000u
++#endif
++#ifndef EXPECTED_VERSION
++#define EXPECTED_VERSION "26.4.0"
++#endif
++#define USERLAND_MAGIC 0xdec0edfeu
++
++static bool confirm(void) {
++    display_print("Press OK to continue or BACK to exit.");
++    while (true) {
++        eadk_keyboard_state_t keys = eadk_keyboard_scan();
++        if (eadk_keyboard_key_down(keys, eadk_key_back) ||
++            eadk_keyboard_key_down(keys, eadk_key_home)) return false;
++        if (eadk_keyboard_key_down(keys, eadk_key_ok)) return true;
+         eadk_timing_msleep(10);
+     }
++}
+ 
+-    sleep(500, &quit, eadk_key_back);
+-
+-    display_message(MSG_ERASING_B);
+-    flash_erase(SLOT_B_START, SLOT_B_START + SLOT_SIZE);
+-
+-    display_message(MSG_WRITING_B);
+-    uint32_t offset = 0;
+-    dfu_record_t record;
+-    while (dfu_next(&offset, &record)) flash_write(record.address, record.data, record.length);
+-
+-    display_message(MSG_ERASING_DFU);
+-    dfu_wipe();
+-
+-    display_message(MSG_ERASING_THEMES);
+-    flash_erase(THEME_AREA, THEME_AREA + THEME_AREA_SIZE);
+-
+-    display_message(MSG_WRITING_THEMES);
+-    flash_write(THEME_AREA, themes_data, themes_size);
+-
+-    display_message(MSG_DONE);
+-    
+-    sleep(2000, &quit, eadk_key_back);
+-    display_draw_status_bar("Salty OS Launcher");
+-    display_print("\n");
+-    display_message(MSG_WELCOME_LAUNCHER);
+-
+-    sleep(1000, &quit, eadk_key_back);
+-    display_message(MSG_ASK_JUMP);
+-
+-    sleep(800, &quit, eadk_key_back);
+-    display_message(MSG_CONFIRM_JUMP);
++static void wait_for_release(void) {
++    while (eadk_keyboard_key_down(eadk_keyboard_scan(), eadk_key_ok))
++        eadk_timing_msleep(10);
++}
+ 
++static bool supported_header(const info_userland_t *header) {
++    return header->magic == USERLAND_MAGIC && header->footer == USERLAND_MAGIC &&
++           memcmp(header->version, EXPECTED_VERSION, sizeof(EXPECTED_VERSION)) == 0;
++}
+ 
+-    while (!quit){
+-        eadk_keyboard_state_t state = eadk_keyboard_scan();
+-        if (eadk_keyboard_key_down(state, eadk_key_ok)) break;
+-        if (eadk_keyboard_key_down(state, eadk_key_back)) return 2;
++static int show_error(const char *message) {
++    display_print(message);
++    while (!eadk_keyboard_key_down(eadk_keyboard_scan(), eadk_key_back))
+         eadk_timing_msleep(10);
++    return 1;
++}
++
++int main(void) {
++    dfu_keep();
++    display_clear_screen();
++    display_draw_status_bar("NumAI OS");
++    if (slot_current() != SLOT_A || info_model() != INFO_MODEL_N0120 ||
++        !supported_header(info_userland()))
++        return show_error("Requires N0120 Epsilon " EXPECTED_VERSION " in slot A. BACK to exit.");
++
++    const info_userland_t *installed = (const void *)USERLAND_START;
++    if (dfu_model() != INFO_MODEL_UNKNOWN) {
++        uint32_t offset = 0;
++        dfu_record_t image;
++        if (dfu_model() != INFO_MODEL_N0120 || !dfu_next(&offset, &image) ||
++            image.address != USERLAND_START || image.length < sizeof(info_userland_t) ||
++            image.length > USERLAND_LIMIT - USERLAND_START || !dfu_record_end(offset))
++            return show_error("Invalid NumAI OS installer payload. BACK to exit.");
++        const info_userland_t *incoming = (const void *)image.data;
++        if (!supported_header(incoming) || incoming->apps_flash_start != USERLAND_LIMIT)
++            return show_error("NumAI OS payload version or layout mismatch. BACK to exit.");
++
++        display_print("Install NumAI OS in slot B? This replaces its userland.");
++        if (!confirm()) return 0;
++        for (uint32_t address = image.address; address < image.address + image.length;
++             address += SECTOR_SIZE)
++            if (flash_erase_sector(address) != FLASH_OK)
++                return show_error("Slot B erase failed. BACK to exit.");
++        if (flash_write(image.address, image.data, image.length) != FLASH_OK ||
++            memcmp((const void *)image.address, image.data, image.length) != 0)
++            return show_error("Slot B write verification failed. BACK to exit.");
++        if (dfu_mark_installed() != FLASH_OK)
++            return show_error("Slot B installed. Could not save launcher state. BACK to exit.");
++        display_print("Install verified.");
++        wait_for_release();
+     }
+ 
+-    sleep(500, &quit, eadk_key_back);
++    if (!supported_header(installed) || installed->apps_flash_start != USERLAND_LIMIT)
++        return show_error("Expected slot B userland could not be found. BACK to exit.");
+ 
+-    jump(SLOT_B_TARGET);
+-    
++    display_print("Launch NumAI OS in slot B?");
++    if (confirm()) {
++        wait_for_release();
++        jump(SLOT_B_TARGET);
++    }
+     return 0;
+-}
+\ No newline at end of file
++}

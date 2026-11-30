@@ -4,14 +4,12 @@
 #include <ion/keyboard.h>
 #include <ion/timing.h>
 
-#include "salty_os.h"
+#include "numai_first_launch.h"
 
 namespace OnBoarding {
 
 SplashController::SplashController(Escher::Responder* parentResponder)
-    : ViewController(parentResponder) {
-  m_view.splashView()->setImage(ImageStore::SaltyOs);
-}
+    : ViewController(parentResponder) {}
 
 void SplashController::showTutorial() {
   if (m_view.isShowingTutorial()) {
@@ -23,6 +21,7 @@ void SplashController::showTutorial() {
 }
 
 void SplashController::leave() {
+  finishFirstLaunch();
   AppsContainer* appsContainer = AppsContainer::sharedAppsContainer();
   if (appsContainer->promptController()) {
     Escher::App::app()->displayModalViewController(
@@ -70,7 +69,7 @@ bool SplashController::handleEvent(Ion::Events::Event event) {
   /* The tutorial cannot be skipped: Home and Back are swallowed, and only OK
    * ends it. */
   if (tutorial->isLastPage()) {
-    if (event == Ion::Events::OK) {
+    if (event == Ion::Events::OK || event == Ion::Events::EXE) {
       leave();
       return true;
     }

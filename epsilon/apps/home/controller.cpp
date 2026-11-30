@@ -242,11 +242,24 @@ void Controller::switchToSelectedApp() {
   if (appIdx < container->numberOfBuiltinApps()) {
     ::App::Snapshot* selectedSnapshot =
         container->appSnapshotAtIndex(PermutedAppSnapshotIndex(appIdx));
-    if (appIsForbidden(selectedSnapshot->descriptor()->name())) {
+    I18n::Message appName = selectedSnapshot->descriptor()->name();
+    if (appIsForbidden(appName)) {
       App::app()->displayWarning(forbiddenAppMessage());
-    } else {
-      container->switchToBuiltinApp(selectedSnapshot);
+      return;
     }
+    if (appName == I18n::Message::CalculApp &&
+        !ExamModeManager::ExamMode().isActive() &&
+        !container->externalAppsHidden()) {
+      for (Ion::ExternalApps::App app : Ion::ExternalApps::Apps(false)) {
+        const char* name = app.name();
+        if (name && strcmp(name, "NumAI") == 0 && app.entryPoint()) {
+          m_view.reload();
+          container->switchToExternalApp(app);
+          return;
+        }
+      }
+    }
+    container->switchToBuiltinApp(selectedSnapshot);
   } else {
     assert(ExamModeManager::ExamMode().ruleset() == ExamMode::Ruleset::Off);
     m_view.reload();
