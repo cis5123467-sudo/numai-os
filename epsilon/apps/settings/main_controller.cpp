@@ -47,7 +47,7 @@ constexpr MessageTree s_modelTestModeMenu[2] = {
 constexpr MessageTree
     s_modelAboutChildren[AboutController::k_totalNumberOfCell] = {
         MessageTree(I18n::Message::AboutSectionSoftware),
-        MessageTree(I18n::Message::AboutSaltyOsVersion),
+        MessageTree(I18n::Message::AboutNumaiOsVersion),
         MessageTree(I18n::Message::AboutEpsilonBase),
         MessageTree(I18n::Message::AboutBuildDate),
         MessageTree(I18n::Message::AboutKernelVersion),

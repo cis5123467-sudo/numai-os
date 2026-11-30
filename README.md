@@ -2,25 +2,27 @@
 
 NumAI OS is a fork of [Salty-OS v4.7](https://github.com/SaltyMold/Salty-OS/tree/Salty-OS-v4.7) for the NumWorks N0120. In the Slot B home screen, the **Calculation** tile opens an installed [NumAI](https://github.com/cis5123467-sudo/numai) external app through the normal external-app loader.
 
-Install and update NumAI separately in the external-app area visible to Slot B. The tile opens the built-in Calculation app when NumAI is missing or has an incompatible entry point, when external apps are hidden, or when exam mode is active. The stock Slot A home screen is independent.
+The bundled 26.4.0 installer writes NumAI to the Slot B external-app area, where it appears as its own **NumAI** tile. You can also update NumAI separately through the external-app installer. The tile opens the built-in Calculation app when NumAI is missing or has an incompatible entry point, when external apps are hidden, or when exam mode is active. The stock Slot A home screen is independent.
 
 ## Firmware targets
 
 - **Epsilon 26.4.0** uses the Salty-OS v4.7 fork in this repository.
 - **Epsilon 24.8.0** uses the matching upstream Epsilon source and the Calculation redirect in [epsilon-24.8.0.patch](tools/numai-os/epsilon-24.8.0.patch). This target uses the stock Epsilon 24 interface.
 
-Each launcher is built for **N0120** and checks the exact source firmware version before writing. It replaces the Slot B userland. The installer verifies the write before offering to start NumAI OS. Keep the standalone NumAI app installed in the external-app area visible to Slot B so it can be updated independently.
+Both launchers are built for **N0120**. The 26.4.0 launcher accepts either 24.8.0 or 26.4.0 in Slot A for both installation and launch of the 26.4.0 image. The cross-version Slot B handoff was checked in the emulator. The full boot of this modified image on 24.8.0 still needs a hardware check. The separate 24.8.0 launcher installs and starts the 24.8.0 image from matching firmware. Each installer verifies the Slot B userland write. The bundled installer also verifies the NumAI app write. If Slot B already contains firmware or apps, it prompts before erasing them. Back cancels before any write. The installer leaves the Slot B kernel and device settings in place.
+
+The USB connection screen and WebUSB landing page point to `my.numworks.com`.
 
 ## First launch
 
-NumAI OS opens a welcome screen that explains the Calculation tile and where to find NumAI's Courses and CAS. On 26.4.0 it also walks through the inherited theme and external-app shortcuts. On 24.8.0 it continues into the native language and country setup. Finishing setup records completion in the installed Slot B image.
+The 26.4.0 build opens onboarding in English. NumAI OS opens a welcome screen that explains the Calculation tile and where to find NumAI's Courses and CAS. On 26.4.0 it also walks through the inherited theme and external-app shortcuts. On 24.8.0 it continues into the native language and country setup. Finishing setup records completion in the installed Slot B image.
 
 ## Building
 
 Build the 26.4.0 Slot B userland from the root with GNU Make and the upstream toolchain:
 
 ```sh
-gmake -C epsilon -j8 PLATFORM=n0120 SALTY_OS_VERSION=0.1.0 EMBED_EXTRA_DATA=1 userland.onboarding.allow3rdparty.B.dfu
+gmake -C epsilon -j8 PLATFORM=n0120 SALTY_OS_VERSION=0.1.2 EMBED_EXTRA_DATA=1 userland.onboarding.allow3rdparty.B.dfu
 ```
 
 For 24.8.0, check out upstream Epsilon commit `492874448a28d185554342f50cd65dd7b839a457`, apply `tools/numai-os/epsilon-24.8.0.patch` in that checkout and run:
@@ -36,7 +38,7 @@ gmake PLATFORM=device build
 python3 scripts/patch_dfu.py output/device/app.nwa path/to/slot-b-userland.dfu 120 numai-os-launcher.nwa
 ```
 
-The launcher defaults to 26.4.0. Use a fresh launcher build directory for the 24.8.0 target and set `NUMAI_LAUNCHER_FLAGS` to the target's version and Slot B external-app boundary. See [Launcher build flags](tools/numai-os/README.md) for the exact arguments. Packaging copies the Slot B userland element and leaves the separate device-name element out of the launcher.
+The launcher defaults to 26.4.0. Use a fresh launcher build directory for the 24.8.0 target and set `NUMAI_LAUNCHER_FLAGS` to the target's version and Slot B external-app boundary. See [Launcher build flags](tools/numai-os/README.md) for the exact arguments. Packaging copies the Slot B userland element and leaves the separate device-name element out of the launcher. The optional linked NumAI app adds its own install record.
 
 ## Validation
 

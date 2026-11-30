@@ -49,7 +49,7 @@ AboutController::AboutController(Responder* parentResponder)
     : GenericSubController(parentResponder),
       m_numberOfRows(0),
       m_showKernelCommit(false),
-      m_showSaltyOsCommit(false),
+      m_showNumaiOsCommit(false),
 #ifdef HARDWARE_CHECKUP
       m_hardwareCheckupPopUpController(
           Escher::Invocation(
@@ -125,8 +125,8 @@ bool AboutController::handleEvent(Ion::Events::Event event) {
       m_selectableListView.reloadData(false);
       return true;
     }
-    if (isSelectedRowOfType(CellType::SaltyOsVersion)) {
-      m_showSaltyOsCommit = !m_showSaltyOsCommit;
+    if (isSelectedRowOfType(CellType::NumaiOsVersion)) {
+      m_showNumaiOsCommit = !m_showNumaiOsCommit;
       m_selectableListView.reloadData(false);
       return true;
     }
@@ -258,7 +258,7 @@ void AboutController::updateRows() {
     }
   }
   m_showKernelCommit = false;
-  m_showSaltyOsCommit = false;
+  m_showNumaiOsCommit = false;
 }
 
 const char* AboutController::valueOfCellType(CellType type, char* buffer,
@@ -269,8 +269,8 @@ const char* AboutController::valueOfCellType(CellType type, char* buffer,
     // Calculator
     case CellType::Version:
       return m_showKernelCommit ? Ion::commitHash() : Ion::softwareVersion();
-    case CellType::SaltyOsVersion:
-      return m_showSaltyOsCommit ? SALTY_INFO_COMMIT : SALTY_INFO_OS_VERSION;
+    case CellType::NumaiOsVersion:
+      return m_showNumaiOsCommit ? SALTY_INFO_COMMIT : SALTY_INFO_OS_VERSION;
     case CellType::EpsilonBaseVersion:
       return SALTY_INFO_EPSILON_SOURCE_VERSION;
     case CellType::BuildDate: {

@@ -2,6 +2,7 @@
 
 #include <apps/apps_container.h>
 #include <apps/exam_mode_manager.h>
+#include <apps/global_preferences.h>
 #include <assert.h>
 #include <ion/exam_mode.h>
 
@@ -35,6 +36,7 @@ void App::willBecomeInactive() {
 }
 
 void App::didBecomeActive(Window* window) {
+  GlobalPreferences::SharedGlobalPreferences()->setLanguage(I18n::Language::EN);
   ::App::didBecomeActive(window);
   // Disable spinner
   Ion::Events::setSpinner(false);

@@ -1,4 +1,5 @@
 #include <assert.h>
+#include <string.h>
 #include <config/board.h>
 #include <ion/external_apps.h>
 #include <ion/reset.h>
@@ -19,6 +20,22 @@ namespace Ion {
 namespace ExternalApps {
 
 constexpr static uint32_t k_magic = 0xDEC0BEBA;
+
+// NumAI OS reserves the last ten sectors for its bundled app on N0120 Slot B.
+static uint8_t* bundledNumaiAddress() {
+  if (reinterpret_cast<uintptr_t>(&_external_apps_flash_start) != 0x90590000u ||
+      reinterpret_cast<uintptr_t>(&_external_apps_flash_end) != 0x907f0000u) {
+    return nullptr;
+  }
+  auto* address = reinterpret_cast<uint8_t*>(0x90750000u);
+  if (*reinterpret_cast<const uint32_t*>(address) != k_magic) {
+    return nullptr;
+  }
+  App app(address);
+  const char* name = app.name();
+  return name && strcmp(name, "NumAI") == 0 && app.entryPoint() ? address
+                                                               : nullptr;
+}
 
 bool appAtAddress(uint8_t* address) {
   return *reinterpret_cast<uint32_t*>(address) == k_magic;
@@ -114,6 +131,11 @@ uint8_t* nextSectorAlignedAddress(uint8_t* address) {
 }
 
 AppIterator& AppIterator::operator++() {
+  uint8_t* bundled = bundledNumaiAddress();
+  if (m_currentAddress == bundled) {
+    m_currentAddress = nullptr;
+    return *this;
+  }
   uint32_t sizeOfCurrentApp =
       *reinterpret_cast<uint32_t*>(m_currentAddress + 6 * sizeof(uint32_t));
   m_currentAddress += sizeOfCurrentApp;
@@ -122,7 +144,7 @@ AppIterator& AppIterator::operator++() {
   if (m_currentAddress < &_external_apps_flash_start ||
       m_currentAddress + App::k_minAppSize > &_external_apps_flash_end ||
       !appAtAddress(m_currentAddress)) {
-    m_currentAddress = nullptr;
+    m_currentAddress = bundled;
   }
   return *this;
 }
@@ -132,10 +154,11 @@ bool hideExternalApps(bool isExamModeActive) { return isExamModeActive; }
 AppIterator Apps::begin() const {
   uint8_t* storageStart = &_external_apps_flash_start;
   assert(nextSectorAlignedAddress(storageStart) == storageStart);
-  if (m_isExamModeActive || !appAtAddress(storageStart)) {
+  if (m_isExamModeActive) {
     return end();
   }
-  return AppIterator(storageStart);
+  return AppIterator(appAtAddress(storageStart) ? storageStart
+                                                : bundledNumaiAddress());
 }
 
 int numberOfApps(bool isExamModeActive) {
@@ -158,6 +181,11 @@ void deleteApps(bool isExamModeActive, bool keepAfterCrash) {
   }
   for (App a : Apps(isExamModeActive)) {
     assert(!hideExternalApps(isExamModeActive));
+    // The installer places NumAI first. Preserve its tile at startup only.
+    const char* name = keepAfterCrash ? a.name() : nullptr;
+    if (name && strcmp(name, "NumAI") == 0 && a.entryPoint()) {
+      continue;
+    }
     a.eraseMagicCode();
   }
 }

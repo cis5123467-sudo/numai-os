@@ -33,7 +33,7 @@ class AboutController : public GenericSubController,
    * under the title of a section, that cannot be selected. */
   enum class CellType : uint8_t {
     SectionSoftware = 0,
-    SaltyOsVersion,  // OK shows the commit of Salty-OS instead
+    NumaiOsVersion,  // OK shows the commit of NumAI OS instead
     EpsilonBaseVersion,
     BuildDate,
     Version,  // The kernel. OK shows its commit instead
@@ -105,7 +105,7 @@ class AboutController : public GenericSubController,
   uint8_t m_rowTypes[k_totalNumberOfCell];
   // Pressing OK on the version rows switches them to the matching commit
   bool m_showKernelCommit;
-  bool m_showSaltyOsCommit;
+  bool m_showNumaiOsCommit;
   AboutCell m_rowCells[k_numberOfRowCells];
   AboutSectionCell m_sectionCells[k_numberOfSectionCells];
 #ifdef HARDWARE_CHECKUP
