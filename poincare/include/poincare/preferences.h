@@ -104,7 +104,7 @@ class Preferences {
   enum class MethodForQuartiles : bool { MedianOfSublist, CumulatedFrequency };
 
   constexpr static MixedFractions k_defaultMixedFraction =
-      MixedFractions::Disabled;
+      MixedFractions::Enabled;
 
   constexpr static LogarithmBasePosition k_defaultLogarithmBasePosition =
       LogarithmBasePosition::BottomRight;
@@ -113,7 +113,7 @@ class Preferences {
   constexpr static ParabolaParameter k_defaultParabolaParameter =
       ParabolaParameter::Default;
   constexpr static MethodForQuartiles k_defaultMethodForQuartiles =
-      MethodForQuartiles::CumulatedFrequency;
+      MethodForQuartiles::MedianOfSublist;
 
   /* These country-dependent preferences are needed inside Poincare.
    * This [Interface] allows the storage of those preferences to be outside

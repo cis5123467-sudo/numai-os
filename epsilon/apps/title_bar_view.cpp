@@ -180,10 +180,6 @@ void TitleBarView::layoutSubviews(bool force) {
 
 void TitleBarView::refreshPreferences() {
   char buffer[k_preferenceTextSize];
-  // Display Sim/ if symbolic computing is enabled
-  const bool casEnabled =
-      SharedGlobalPrefs().casEnabled();
-  I18n::Message casMessage = casEnabled ? I18n::Message::Sym : I18n::Message::Default;
   // Display Sci/ or Eng/ if the print float mode is not decimal
   const Preferences::PrintFloatMode printFloatMode =
       SharedGlobalPrefs().displayMode();
@@ -210,8 +206,7 @@ void TitleBarView::refreshPreferences() {
       angleMessage = I18n::Message::Gon;
       break;
   }
-  Poincare::Print::CustomPrintf(buffer, k_preferenceTextSize, "%s%s%s",
-                                I18n::translate(casMessage),
+  Poincare::Print::CustomPrintf(buffer, k_preferenceTextSize, "%s%s",
                                 I18n::translate(floatModeMessage),
                                 I18n::translate(angleMessage));
   m_preferenceView.setText(buffer);

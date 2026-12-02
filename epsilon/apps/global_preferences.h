@@ -25,7 +25,7 @@ class GlobalPreferences : public Escher::LayoutPreferences::Interface,
   friend class GlobalPreferencesTestBuilder;
 
  public:
-  constexpr static I18n::Country k_defaultCountry = I18n::Country::FR;
+  constexpr static I18n::Country k_defaultCountry = I18n::Country::GB;
 
   constexpr static const CountryPreferences& defaultCountryPreferences() {
     return I18n::CountryPreferencesArray[static_cast<uint8_t>(
@@ -218,11 +218,11 @@ class GlobalPreferences : public Escher::LayoutPreferences::Interface,
 
   constexpr static BrightnessType k_defaultBrightnessLevel =
       Ion::Backlight::MaxBrightness;
-  constexpr static I18n::Language k_defaultLanguage = I18n::Language::FR;  //
+  constexpr static I18n::Language k_defaultLanguage = I18n::Language::EN;  //
   constexpr static bool k_defaultShowPopUp = true;                         //
   constexpr static KDFont::Size k_defaultFont = KDFont::Size::Large;       //
   constexpr static EditionMode k_defaultEditionMode = EditionMode::Edition2D;
-  constexpr static bool k_defaultCasEnabled = true;                        //
+  constexpr static bool k_defaultCasEnabled = false;                        //
 
   /* GlobalPreferences is a singleton, hence the private constructor. The unique
    * instance can be accessed through the

@@ -7,12 +7,17 @@ namespace ExternalApps {
 
 class App {
  public:
+  App() = default;
   App(uint8_t* a);
+  bool isNull() const { return m_startAddress == nullptr; }
   const uint32_t APILevel() const;
   const char* name() const;
   uint32_t iconSize() const;
   const uint8_t* iconData() const;
   void* entryPoint() const;
+#if PLATFORM_DEVICE
+  const char* numaiVersion() const;
+#endif
   void eraseMagicCode();
 
   /* The ExternalApp start with its info layout as:
@@ -43,7 +48,7 @@ class App {
  private:
   uint32_t appInfo(AppInfo info) const;
   uint8_t* appInfoToAddress(AppInfo info) const;
-  uint8_t* m_startAddress;
+  uint8_t* m_startAddress = nullptr;
 };
 
 class AppIterator {

@@ -247,16 +247,11 @@ void Controller::switchToSelectedApp() {
       App::app()->displayWarning(forbiddenAppMessage());
       return;
     }
-    if (appName == I18n::Message::CalculApp &&
-        !ExamModeManager::ExamMode().isActive() &&
-        !container->externalAppsHidden()) {
-      for (Ion::ExternalApps::App app : Ion::ExternalApps::Apps(false)) {
-        const char* name = app.name();
-        if (name && strcmp(name, "NumAI") == 0 && app.entryPoint()) {
-          m_view.reload();
-          container->switchToExternalApp(app);
-          return;
-        }
+    if (appName == I18n::Message::CalculApp && !container->externalAppsHidden()) {
+      if (auto app = container->calculationNumaiApp(); !app.isNull()) {
+        m_view.reload();
+        container->switchToExternalApp(app);
+        return;
       }
     }
     container->switchToBuiltinApp(selectedSnapshot);

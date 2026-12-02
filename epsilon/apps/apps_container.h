@@ -37,6 +37,7 @@ class AppsContainer : public Escher::Container, Ion::Storage::StorageDelegate {
 #endif
   Escher::App::Snapshot* onBoardingAppSnapshot();
   Escher::App::Snapshot* usbConnectedAppSnapshot();
+  Ion::ExternalApps::App calculationNumaiApp() const;
   bool externalAppsHidden() const { return m_externalAppsHidden; }
   Home::App::Snapshot* homeAppSnapshot() { return &m_homeSnapshot; }
   void setExamMode(Poincare::ExamMode targetExamMode,

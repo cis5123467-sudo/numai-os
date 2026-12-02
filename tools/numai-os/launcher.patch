@@ -232,7 +232,7 @@ index 54d802a..86bc273 100644
  #endif
 \ No newline at end of file
 diff --git a/src/main.c b/src/main.c
-index a147435..7ec1955 100644
+index a147435..5db555d 100644
 --- a/src/main.c
 +++ b/src/main.c
 @@ -1,137 +1,156 @@
@@ -481,7 +481,7 @@ index a147435..7ec1955 100644
 +        } else {
 +            display_print("Install NumAI OS in Slot B?");
 +        }
-+        if (bundled) display_print("Adds a separate NumAI tile.");
++        if (bundled) display_print("Bundled NumAI opens from Calculation.");
 +        if (!confirm()) return 0;
 +        if (wipe_existing) {
 +            display_print("Erasing Slot B userland and apps...");

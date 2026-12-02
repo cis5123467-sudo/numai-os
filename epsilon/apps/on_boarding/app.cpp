@@ -36,7 +36,9 @@ void App::willBecomeInactive() {
 }
 
 void App::didBecomeActive(Window* window) {
-  GlobalPreferences::SharedGlobalPreferences()->setLanguage(I18n::Language::EN);
+  auto* preferences = GlobalPreferences::SharedGlobalPreferences();
+  preferences->setLanguage(I18n::Language::EN);
+  preferences->setCountry(GlobalPreferences::k_defaultCountry);
   ::App::didBecomeActive(window);
   // Disable spinner
   Ion::Events::setSpinner(false);

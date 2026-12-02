@@ -547,7 +547,7 @@ def build_theme(theme_name: str, default: tm.Theme, asset_cursor: int,
 # --------------------------------------------------------------------------
 # Top-level generation
 # --------------------------------------------------------------------------
-def generate_theme_area(theme_names: list[str], output_path: Path) -> None:
+def generate_theme_area(theme_names: list[str], output_path: Path, *, cpp_header: bool = False) -> None:
     default = tm.load_default()
     if len(theme_names) > THEME_COUNT_MAX:
         raise ValueError(f"Too many themes: {len(theme_names)} > {THEME_COUNT_MAX}")
@@ -574,7 +574,7 @@ def generate_theme_area(theme_names: list[str], output_path: Path) -> None:
             f"(over by {total_used - THEME_AREA_SIZE} bytes)"
         )
 
-    final = bytearray(THEME_AREA_SIZE)  # zero-filled
+    final = bytearray(total_used if cpp_header else THEME_AREA_SIZE)
 
     struct.pack_into(HEADER_FORMAT, final, 0, MAGIC, VERSION, len(theme_names))
 
@@ -585,6 +585,15 @@ def generate_theme_area(theme_names: list[str], output_path: Path) -> None:
     final[asset_region_start:asset_region_start + len(payload)] = payload
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
+    if cpp_header:
+        rows = (", ".join(f"0x{byte:02x}" for byte in final[i:i + 16])
+                for i in range(0, len(final), 16))
+        body = ",\n  ".join(rows)
+        output_path.write_text(
+            "#pragma once\n#include <stdint.h>\n\n"
+            "alignas(4) constexpr uint8_t k_bundledOmega[] = {\n  "
+            + body + "\n};\n", encoding="utf-8")
+        return
     output_path.write_bytes(final)
 
     summary_path = _summary_path_for(output_path)
@@ -761,6 +770,8 @@ def main() -> int:
         action="store_true",
         help="List the available theme names and exit",
     )
+    parser.add_argument("--cpp-header", action="store_true",
+                        help="Emit an unpadded C++ array for embedding in firmware.")
     args = parser.parse_args()
 
     if args.list:
@@ -778,7 +789,7 @@ def main() -> int:
         return 2
 
     try:
-        generate_theme_area(names, args.output)
+        generate_theme_area(names, args.output, cpp_header=args.cpp_header)
     except (tm.ThemeError, FileNotFoundError, ValueError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 2

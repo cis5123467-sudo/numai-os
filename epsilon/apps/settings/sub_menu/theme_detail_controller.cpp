@@ -63,7 +63,7 @@ void ThemeDetailController::describe(RowPicker* p) const {
   p->section(M::ThemesSectionPalette);
   if (HasPalette(e)) {
     // The palette lists its colors by name: shown as the theme describes them
-    const uintptr_t records = ThemeManager::areaBase() + e->paletteOffset +
+    const uintptr_t records = ThemeManager::entryBase(e) + e->paletteOffset +
                               ThemeManager::k_paletteHeaderSize;
     const uint32_t colorCount = ThemeManager::paletteColorCount(e);
     const uint32_t slots = Escher::SaltyPalette::numberOfSlots();

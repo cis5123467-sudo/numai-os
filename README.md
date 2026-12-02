@@ -2,7 +2,9 @@
 
 NumAI OS is a fork of [Salty-OS v4.7](https://github.com/SaltyMold/Salty-OS/tree/Salty-OS-v4.7) for the NumWorks N0120. In the Slot B home screen, the **Calculation** tile opens an installed [NumAI](https://github.com/cis5123467-sudo/numai) external app through the normal external-app loader.
 
-The bundled 26.4.0 installer writes NumAI to the Slot B external-app area, where it appears as its own **NumAI** tile. You can also update NumAI separately through the external-app installer. The tile opens the built-in Calculation app when NumAI is missing or has an incompatible entry point, when external apps are hidden, or when exam mode is active. The stock Slot A home screen is independent.
+The bundled 26.4.0 installer writes NumAI to the Slot B external-app area, where the **Calculation** tile opens it. You can also update NumAI separately through the external-app installer. The tile opens the built-in Calculation app when NumAI is missing or has an incompatible entry point, when external apps are hidden, or when exam mode is active. The stock Slot A home screen is independent.
+
+**NumAI OS v0.1.4** bundles **NumAI v0.1.4-r5**. Calculation passes the active palette to NumAI each time it opens. **Settings → About → NumAI app version** shows the version Calculation selects, including a compatible copy installed over USB.
 
 ## Firmware targets
 
@@ -15,14 +17,20 @@ The USB connection screen and WebUSB landing page point to `my.numworks.com`.
 
 ## First launch
 
-The 26.4.0 build opens onboarding in English. NumAI OS opens a welcome screen that explains the Calculation tile and where to find NumAI's Courses and CAS. On 26.4.0 it also walks through the inherited theme and external-app shortcuts. On 24.8.0 it continues into the native language and country setup. Finishing setup records completion in the installed Slot B image.
+The 26.4.0 build opens onboarding in English and defaults to United Kingdom on first setup. NumAI OS opens a welcome screen that explains the Calculation tile and where to find NumAI's Courses. On 26.4.0 it also walks through the inherited theme and external-app shortcuts. On 24.8.0 it continues into the native language and country setup. Finishing setup records completion in the installed Slot B image.
+
+## Omega theme
+
+Omega is built into the 26.4.0 userland. On the NumAI OS home screen, hold **(** and **)** together (the **P** and **Q** keys), then press **Alpha** to move from Default to Omega. Hold the same two keys and press **Shift** to go back. Omega also appears in **Settings → Themes**. Reopen **Calculation** after switching themes to apply the new colours in NumAI. The **Follow NumAI OS theme** preference in NumAI can switch back to the gold palette.
 
 ## Building
+
+Use **v0.1.3-r2** as the baseline for future builds.
 
 Build the 26.4.0 Slot B userland from the root with GNU Make and the upstream toolchain:
 
 ```sh
-gmake -C epsilon -j8 PLATFORM=n0120 SALTY_OS_VERSION=0.1.2 EMBED_EXTRA_DATA=1 userland.onboarding.allow3rdparty.B.dfu
+gmake -C epsilon -j8 PLATFORM=n0120 SALTY_OS_VERSION=0.1.4 EMBED_EXTRA_DATA=1 userland.onboarding.allow3rdparty.B.dfu
 ```
 
 For 24.8.0, check out upstream Epsilon commit `492874448a28d185554342f50cd65dd7b839a457`, apply `tools/numai-os/epsilon-24.8.0.patch` in that checkout and run:
@@ -116,7 +124,6 @@ It supports locked n0110, n0115, n0120 and also unlocked n0110 (It has not been 
 - Custom color palette per theme.
 - Toggle display of external apps.
 - Salty-OS settings app (About and Themes), its information comes from the repository (Makefile, git, `themes/` folder) and from the Theme Area.
-- Symbolic calculation
 - French by default, and no Python script preinstalled.
 
 Everything customizable via a website.

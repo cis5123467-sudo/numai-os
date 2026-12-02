@@ -19,13 +19,13 @@ Pass the matching base app from `output/device/app.nwa` or `output/epsilon24/dev
 
 The firmware change on 24.8.0 is based on NumWorks' upstream version-24 branch. The separate installer patch is based on SaltyMold's GPL-3.0 launcher. Keep the upstream notices with their respective source.
 
-## Bundle the separate NumAI tile on 26.4.0
+## Bundle NumAI for the Calculation tile on 26.4.0
 
-Read the external-app flash and RAM ranges from the built Slot B DFU header. For NumAI OS 0.1.2, use the following addresses. Use the original NumAI NWA as the input.
+Read the external-app flash and RAM ranges from the built Slot B DFU header. The addresses below apply to NumAI OS 0.1.4. Use the standalone `numai-0.1.4-r5.nwa` as input.
 
 ```sh
 npx --yes -- nwlink@1.0.0 nwa-bin --flash-start 0x90750000 --flash-length 0xa0000 \
-  --ram-start 0x24012950 --ram-length 0x246b0 --trampoline-start 0x90420038 \
+  --ram-start 0x24012948 --ram-length 0x246b8 --trampoline-start 0x90420038 \
   path/to/numai.nwa numai-slot-b.bin
 gmake PLATFORM=device BUILD_DIR=output/bundled BUILD_DIR_DEVICE=output/bundled/device \
   DFU_CAPACITY=0x200000 build

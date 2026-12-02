@@ -89,3 +89,11 @@ $(OUTPUT_DIRECTORY)/$(PATH_apps)/salty_info.h: $(PATH_apps)/generate_info.sh $(S
 $(call assert_defined,PYTHON_QSTRDEFS)
 $(call assert_defined,KANDINSKY_fonts_dependencies)
 $(call all_objects_for,$(SOURCES_apps)): $(PYTHON_QSTRDEFS) $(OUTPUT_DIRECTORY)/$(PATH_apps)/i18n.h $(OUTPUT_DIRECTORY)/$(PATH_apps)/salty_info.h $(KANDINSKY_fonts_dependencies)
+
+# Generate the built-in Omega theme directly from the original theme assets.
+_omega_header := $(OUTPUT_DIRECTORY)/$(PATH_apps)/omega_theme.h
+_omega_assets := $(wildcard $(SALTY_THEMES_DIRECTORY)/themes/omega/*.png)
+$(_omega_header): $(SALTY_THEMES_DIRECTORY)/generate_themes.py $(SALTY_THEMES_DIRECTORY)/themes_manager.py $(SALTY_THEMES_DIRECTORY)/themes/omega.json $(SALTY_THEMES_DIRECTORY)/themes/epsilon.json $(_omega_assets) | $$(@D)/.
+	$(PYTHON) $< omega --cpp-header -o $@
+
+$(call all_objects_for,$(PATH_apps)/theme_manager.cpp): $(_omega_header)

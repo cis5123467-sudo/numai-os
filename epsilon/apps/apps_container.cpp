@@ -1,6 +1,7 @@
 #include "apps_container.h"
 
 #include <escher/clipboard.h>
+#include <string.h>
 #include <ion.h>
 #include <omg/unreachable.h>
 #include <poincare/circuit_breaker_checkpoint.h>
@@ -10,6 +11,7 @@
 #include "apps_container_storage.h"
 #include "exam_mode_manager.h"
 #include "global_preferences.h"
+#include "numai_palette.h"
 #include "on_boarding/startup_prompt_controller.h"
 #include "shared/global_store.h"
 #include "shared/record_restrictive_extensions_helper.h"
@@ -50,21 +52,37 @@ AppsContainer::AppsContainer()
       registerRestrictiveExtensionsToSharedStorage();
 }
 
+static bool showExternalAppTile(Ion::ExternalApps::App app) {
+  const char* name = app.name();
+  return !name || strcmp(name, "NumAI") != 0;
+}
+
+Ion::ExternalApps::App AppsContainer::calculationNumaiApp() const {
+  for (auto app : Ion::ExternalApps::Apps(ExamModeManager::ExamMode().isActive())) {
+    if (!showExternalAppTile(app) && app.entryPoint()) {
+      return app;
+    }
+  }
+  return {};
+}
+
 int AppsContainer::numberOfExternalApps() {
   if (m_externalAppsHidden) {
     return 0;
   }
-  return Ion::ExternalApps::numberOfApps(
-      ExamModeManager::ExamMode().isActive());
+  int count = 0;
+  for (auto app : Ion::ExternalApps::Apps(ExamModeManager::ExamMode().isActive())) {
+    count += showExternalAppTile(app);
+  }
+  return count;
 }
 
 Ion::ExternalApps::App AppsContainer::externalAppAtIndex(int index) {
   for (Ion::ExternalApps::App a :
        Ion::ExternalApps::Apps(ExamModeManager::ExamMode().isActive())) {
-    if (index == 0) {
+    if (showExternalAppTile(a) && index-- == 0) {
       return a;
     }
-    index--;
   }
   assert(false);
   return Ion::ExternalApps::App(nullptr);
@@ -276,6 +294,10 @@ void AppsContainer::switchToExternalApp(Ion::ExternalApps::App app) {
   reloadTitleBarView();
   Ion::Events::setSpinner(false);
   Ion::Display::setScreenshotCallback(nullptr);
+  Ion::Storage::Record launchPalette;
+  if (!showExternalAppTile(app)) {
+    launchPalette = NumaiPalette::Prepare();
+  }
   /* NOTE: deinit shared objects as they can be corrupted by heap usage of
    * external app */
   Internal::TreeStack::SharedTreeStack.deinit();
@@ -290,6 +312,9 @@ void AppsContainer::switchToExternalApp(Ion::ExternalApps::App app) {
   /* NOTE: init shared objects once we exit external app */
   Internal::TreeStack::SharedTreeStack.init();
   Pool::sharedPool.init();
+  if (!launchPalette.isNull()) {
+    launchPalette.tryToDestroy();
+  }
   switchToBuiltinApp(homeAppSnapshot());
   assert(activeApp());
   if (!appStart) {

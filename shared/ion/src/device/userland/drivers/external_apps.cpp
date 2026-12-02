@@ -112,6 +112,48 @@ void* App::entryPoint() const {
       0x1);
 }
 
+static const char* validatedNumaiVersion(const char* text, const char* end) {
+  if (text >= end || *text < '0' || *text > '9') {
+    return nullptr;
+  }
+  for (int i = 0; i < 32 && text + i < end; i++) {
+    char c = text[i];
+    if (c == 0) {
+      return i >= 5 ? text : nullptr;
+    }
+    if (!((c >= '0' && c <= '9') || c == '.' || c == '-' || (c >= 'a' && c <= 'z'))) {
+      return nullptr;
+    }
+  }
+  return nullptr;
+}
+
+const char* App::numaiVersion() const {
+  uint32_t size = appInfo(AppInfo::AppSize);
+  if (size < k_minAppSize || size > static_cast<uint32_t>(&_external_apps_flash_end - m_startAddress)) {
+    return nullptr;
+  }
+  const char* start = reinterpret_cast<const char*>(m_startAddress);
+  const char* end = start + size;
+  const char* label = name();
+  constexpr char metadata[] = "NumAI\0NAIVER1:";
+  if (label && label >= start && label < end &&
+      end - label >= sizeof(metadata) &&
+      memcmp(label, metadata, sizeof(metadata) - 1) == 0) {
+    return validatedNumaiVersion(label + sizeof(metadata) - 1, end);
+  }
+  // Older releases embed the version in their About text.
+  constexpr char legacy[] = "NumAI ";
+  for (const char* p = start; end - p >= sizeof(legacy); p++) {
+    if (*p == 'N' && memcmp(p, legacy, sizeof(legacy) - 1) == 0) {
+      if (const char* version = validatedNumaiVersion(p + sizeof(legacy) - 1, end)) {
+        return version;
+      }
+    }
+  }
+  return nullptr;
+}
+
 void App::eraseMagicCode() {
   assert(appAtAddress(m_startAddress));
   uint8_t value = 0x00;

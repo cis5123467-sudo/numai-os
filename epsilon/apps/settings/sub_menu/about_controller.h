@@ -34,6 +34,7 @@ class AboutController : public GenericSubController,
   enum class CellType : uint8_t {
     SectionSoftware = 0,
     NumaiOsVersion,  // OK shows the commit of NumAI OS instead
+    NumaiAppVersion,
     EpsilonBaseVersion,
     BuildDate,
     Version,  // The kernel. OK shows its commit instead

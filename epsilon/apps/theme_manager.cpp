@@ -6,6 +6,9 @@
 
 #include "apps/apps_container.h"
 #include "apps/home/app.h"
+#if PLATFORM_DEVICE
+#include <apps/omega_theme.h>
+#endif
 
 #if !PLATFORM_DEVICE
 #include "../../shared/ion/src/simulator/shared/theme_area.h"
@@ -43,7 +46,7 @@ bool ThemeManager::s_valid = false;
 int ThemeManager::s_selectedTheme = 0;
 
 void ThemeManager::init() {
-  s_valid = false;
+  s_valid = k_bundledThemeCount > 0;
   s_header = nullptr;
   s_selectedTheme = 0;
 
@@ -95,12 +98,28 @@ bool ThemeManager::applyPendingThemeArea() {
 }
 
 const ThemeEntry* ThemeManager::entry(int index) {
-  if (!s_valid || index < 0 || index >= (int)s_header->themeCount) {
+#if PLATFORM_DEVICE
+  if (index == 0) {
+    return reinterpret_cast<const ThemeEntry*>(k_bundledOmega + sizeof(ThemeAreaHeader));
+  }
+#endif
+  index -= k_bundledThemeCount;
+  if (index < 0 || !s_header || index >= static_cast<int>(s_header->themeCount)) {
     return nullptr;
   }
-  const uint8_t* base =
-      reinterpret_cast<const uint8_t*>(areaBase()) + sizeof(ThemeAreaHeader);
-  return reinterpret_cast<const ThemeEntry*>(base) + index;
+  const auto* entries = reinterpret_cast<const ThemeEntry*>(s_header + 1);
+  return entries + index;
+}
+
+uintptr_t ThemeManager::entryBase(const ThemeEntry* e) {
+#if PLATFORM_DEVICE
+  if (e == entry(0)) {
+    return reinterpret_cast<uintptr_t>(k_bundledOmega);
+  }
+#else
+  (void)e;
+#endif
+  return reinterpret_cast<uintptr_t>(s_header);
 }
 
 void ThemeManager::selectTheme(int index) {
@@ -142,7 +161,7 @@ constexpr int k_maxChunkWidth = 320;
 constexpr int k_maxChunkHeight = 16;
 
 const WallpaperBlobHeader* wallpaperBlobHeader(const ThemeEntry* e) {
-  return reinterpret_cast<const WallpaperBlobHeader*>(ThemeManager::areaBase() +
+  return reinterpret_cast<const WallpaperBlobHeader*>(ThemeManager::entryBase(e) +
                                                         e->wallpaperOffset);
 }
 
@@ -332,7 +351,7 @@ uint32_t ThemeManager::paletteColorCount(const ThemeEntry* e) {
       e->paletteSize < k_paletteHeaderSize) {
     return 0;
   }
-  const uintptr_t palette = areaBase() + e->paletteOffset;
+  const uintptr_t palette = entryBase(e) + e->paletteOffset;
   if (readUnaligned32(palette) != k_paletteMagic) {
     return 0;
   }
@@ -358,7 +377,7 @@ void ThemeManager::applyPalette() {
   }
   const ThemeEntry* e = currentEntry();
   const uintptr_t records =
-      areaBase() + e->paletteOffset + k_paletteHeaderSize;
+      entryBase(e) + e->paletteOffset + k_paletteHeaderSize;
   const uint32_t count = paletteColorCount(e);
 
   /* Colors are given by name, as the theme describes them: this build only
@@ -427,7 +446,7 @@ const KDColor* ThemeManager::iconPixels(int iconIndex, int iconWidth,
     if (size != rawSize) {
       return nullptr;
     }
-    const uintptr_t address = areaBase() + offset;
+    const uintptr_t address = entryBase(e) + offset;
     if (address % k_iconAlignment != 0) {
       return nullptr;
     }
@@ -441,7 +460,7 @@ const KDColor* ThemeManager::iconPixels(int iconIndex, int iconWidth,
   }
   if (s_cachedIconThemeIndex != s_selectedTheme ||
       s_cachedIconIndex != iconIndex) {
-    OMG::Memory::Decompress(reinterpret_cast<const uint8_t*>(areaBase() + offset),
+    OMG::Memory::Decompress(reinterpret_cast<const uint8_t*>(entryBase(e) + offset),
                             reinterpret_cast<uint8_t*>(s_iconBuffer), size,
                             rawSize);
     s_cachedIconThemeIndex = s_selectedTheme;

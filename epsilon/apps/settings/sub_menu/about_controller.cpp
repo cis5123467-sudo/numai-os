@@ -271,6 +271,16 @@ const char* AboutController::valueOfCellType(CellType type, char* buffer,
       return m_showKernelCommit ? Ion::commitHash() : Ion::softwareVersion();
     case CellType::NumaiOsVersion:
       return m_showNumaiOsCommit ? SALTY_INFO_COMMIT : SALTY_INFO_OS_VERSION;
+    case CellType::NumaiAppVersion:
+#if PLATFORM_DEVICE
+      if (auto app = AppsContainer::sharedAppsContainer()->calculationNumaiApp();
+          !app.isNull()) {
+        if (const char* version = app.numaiVersion()) {
+          return version;
+        }
+      }
+#endif
+      return "-";
     case CellType::EpsilonBaseVersion:
       return SALTY_INFO_EPSILON_SOURCE_VERSION;
     case CellType::BuildDate: {
@@ -308,8 +318,9 @@ const char* AboutController::valueOfCellType(CellType type, char* buffer,
       text.size(ThemeAreaSize);
       break;
     case CellType::ThemeAreaFormat: {
-      const uint32_t format =
-          reinterpret_cast<const uint32_t*>(ThemeManager::areaBase())[1];
+      const auto* exampleTheme = ThemeManager::entry(0);
+      const uintptr_t address = exampleTheme ? ThemeManager::entryBase(exampleTheme) : ThemeManager::areaBase();
+      const uint32_t format = address ? reinterpret_cast<const uint32_t*>(address)[1] : 0;
       text.str("v").dec(format);
       if (format != ThemeAreaHeaderVersion) {
         // The firmware expects another format: show it

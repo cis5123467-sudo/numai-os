@@ -10,6 +10,8 @@ void GlobalPreferences::Init() {
       ->initSystemRecord<GlobalPreferencesData>();
   s_data = Ion::Storage::FileSystem::sharedFileSystem
                ->findSystemRecord<GlobalPreferencesData>();
+  // Clear the former preference while preserving the saved record layout.
+  s_data->m_combinedPreferences.casEnabled = k_defaultCasEnabled;
 }
 
 GlobalPreferences* GlobalPreferences::SharedGlobalPreferences() {

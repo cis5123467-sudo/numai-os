@@ -27,7 +27,6 @@ extern const MessageTree s_modelAngleChildren[3];
 extern const MessageTree s_modelEditionModeChildren[2];
 extern const MessageTree s_modelFloatDisplayModeChildren[4];
 extern const MessageTree s_modelComplexFormatChildren[3];
-extern const MessageTree s_modelCASChildren[2];
 extern const MessageTree
     s_modelScreenTimeoutChildren[ScreenTimeoutController::k_totalNumberOfCell];
 extern const MessageTree s_modelAccessibilityChildren[2];
@@ -69,7 +68,7 @@ class MainController : public Escher::SelectableListViewController<
   constexpr static int k_popUpCellType = 2;
   constexpr static int k_resetCellType = 3;
   // Model index
-  constexpr static int k_indexOfExamModeCell = 12;
+  constexpr static int k_indexOfExamModeCell = 11;
   // Max number of visible cells
   constexpr static int k_numberOfSimpleChevronCells =
       Escher::Metric::MinimalNumberOfScrollableRowsToFillDisplayHeight(

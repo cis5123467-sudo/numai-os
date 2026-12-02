@@ -13,12 +13,12 @@ class ThemeManager {
   static bool isValid() { return s_valid; }
 
   // themeCount() includes the virtual "Default" entry at index 0, so it is
-  // (number of flashed themes) + 1 whenever the Theme Area is valid.
+  // Default and Omega are followed by any themes from the external pack.
   static int themeCount() {
-    return s_valid ? (int)s_header->themeCount + 1 : 0;
+    return s_valid ? 1 + k_bundledThemeCount + (s_header ? (int)s_header->themeCount : 0) : 0;
   }
 
-  // Raw access to a FLASHED theme entry, 0-based within the Theme Area
+  // Raw access to a real theme entry, including the built-in Omega on device
   // (i.e. NOT offset by the virtual "Default" entry). Returns nullptr if
   // index is out of range. Most callers should go through
   // selectTheme()/currentEntry()-backed accessors (hasWallpaper(),
@@ -30,7 +30,7 @@ class ThemeManager {
   // flashed ThemeEntry: selecting it makes every accessor below behave
   // exactly as if the Theme Area were invalid/empty (no wallpaper, no
   // palette, no icons), which restores Escher's builtin palette/icons.
-  // Indices [1, themeCount()) map to flashed entries at index-1.
+  // Indices [1, themeCount()) map to entries at index - 1.
   static int selectedTheme() { return s_selectedTheme; }
   // No-op (keeps previous selection) if index is out of range.
   static void selectTheme(int index);
@@ -139,6 +139,7 @@ class ThemeManager {
    * nothing was received yet). All the code reading the Theme Area must go
    * through it instead of using ThemeAreaStart directly. */
   static uintptr_t areaBase();
+  static uintptr_t entryBase(const Ion::Device::Board::Config::ThemeEntry* entry);
 
   /* Simulators only (always false on the calculator): applies the Theme Area
    * received through IonSimulatorLoadThemeArea. Must be called from the event
@@ -150,5 +151,10 @@ class ThemeManager {
 
   static const Ion::Device::Board::Config::ThemeAreaHeader* s_header;
   static bool s_valid;
+#if PLATFORM_DEVICE
+  static constexpr int k_bundledThemeCount = 1;
+#else
+  static constexpr int k_bundledThemeCount = 0;
+#endif
   static int s_selectedTheme;
 };

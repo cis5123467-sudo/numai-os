@@ -43,7 +43,7 @@ k_userlandHeader;
 constexpr SaltyHeader __attribute__((section(".salty_header"), used))
 k_saltyHeader = {
     k_saltyMagic,
-    {SALTY_INFO_OS_VERSION},
+    {SALTY_INFO_HEADER_VERSION},
     {SALTY_INFO_COMMIT},
     Ion::Device::Board::Config::ThemeAreaStartSlotA,
     Ion::Device::Board::Config::ThemeAreaEndSlotA,

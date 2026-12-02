@@ -58,7 +58,7 @@ inline bool ReadWallpaperHeader(const ThemeEntry* e, WallpaperHeader* out) {
   if (e == nullptr || !e->isWallpaper || e->wallpaperOffset == 0) {
     return false;
   }
-  const uintptr_t base = ThemeManager::areaBase() +
+  const uintptr_t base = ThemeManager::entryBase(e) +
                         e->wallpaperOffset;
   out->width = ReadUnaligned32(base);
   out->height = ReadUnaligned32(base + 4);
