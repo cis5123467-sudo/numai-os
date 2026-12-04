@@ -4,7 +4,7 @@ NumAI OS is a fork of [Salty-OS v4.7](https://github.com/SaltyMold/Salty-OS/tree
 
 The bundled 26.4.0 installer writes NumAI to the Slot B external-app area, where the **Calculation** tile opens it. You can also update NumAI separately through the external-app installer. The tile opens the built-in Calculation app when NumAI is missing or has an incompatible entry point, when external apps are hidden, or when exam mode is active. The stock Slot A home screen is independent.
 
-**NumAI OS v0.1.4** bundles **NumAI v0.1.4-r5**. Calculation passes the active palette to NumAI each time it opens. **Settings → About → NumAI app version** shows the version Calculation selects, including a compatible copy installed over USB.
+**NumAI OS v0.1.4-r1** bundles **NumAI v0.1.4-r6**. Calculation passes the active palette through a short-lived memory handoff. **Settings → About → NumAI app version** shows the version Calculation selects, including a compatible copy installed over USB. The [release assets](https://github.com/cis5123467-sudo/numai-os/releases/tag/0.1.4-r1) include the bundled launcher and the Slot B userland DFU.
 
 ## Firmware targets
 

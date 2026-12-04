@@ -294,10 +294,6 @@ void AppsContainer::switchToExternalApp(Ion::ExternalApps::App app) {
   reloadTitleBarView();
   Ion::Events::setSpinner(false);
   Ion::Display::setScreenshotCallback(nullptr);
-  Ion::Storage::Record launchPalette;
-  if (!showExternalAppTile(app)) {
-    launchPalette = NumaiPalette::Prepare();
-  }
   /* NOTE: deinit shared objects as they can be corrupted by heap usage of
    * external app */
   Internal::TreeStack::SharedTreeStack.deinit();
@@ -305,6 +301,7 @@ void AppsContainer::switchToExternalApp(Ion::ExternalApps::App app) {
   ExternalAppMain appStart =
       reinterpret_cast<ExternalAppMain>(app.entryPoint());
   if (appStart) {
+    if (!showExternalAppTile(app)) NumaiPalette::Prepare();
     appStart();
   }
   /* NOTE: the theme caches live in the external apps RAM range */
@@ -312,9 +309,6 @@ void AppsContainer::switchToExternalApp(Ion::ExternalApps::App app) {
   /* NOTE: init shared objects once we exit external app */
   Internal::TreeStack::SharedTreeStack.init();
   Pool::sharedPool.init();
-  if (!launchPalette.isNull()) {
-    launchPalette.tryToDestroy();
-  }
   switchToBuiltinApp(homeAppSnapshot());
   assert(activeApp());
   if (!appStart) {

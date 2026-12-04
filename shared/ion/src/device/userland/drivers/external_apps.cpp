@@ -107,9 +107,9 @@ void* App::entryPoint() const {
    * instruction set, and the Cortex-M7 processor only supports Thumb
    * instructions.
    */
-  return reinterpret_cast<void*>(
-      reinterpret_cast<uint32_t>(appInfoToAddress(AppInfo::EntryPointAddress)) |
-      0x1);
+  uint8_t* address = appInfoToAddress(AppInfo::EntryPointAddress);
+  return address ? reinterpret_cast<void*>(reinterpret_cast<uintptr_t>(address) | 1)
+                 : nullptr;
 }
 
 static const char* validatedNumaiVersion(const char* text, const char* end) {
